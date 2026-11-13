@@ -43,6 +43,16 @@ Cmd-click a link to open the file.
 | Daily Temperatures | [daily-temperatures.py](course/monotonic/examples/daily-temperatures.py) |
 | Sliding Window Maximum | [sliding-window-maximum.py](course/monotonic/examples/sliding-window-maximum.py) |
 | Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit | [longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit.py](course/monotonic/examples/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit.py) |
+| DFS traversals (pre/in/postorder helpers) | [dfs-traversals.py](course/trees-and-graphs/binary-tree-dfs/examples/dfs-traversals.py) |
+| Maximum Depth of Binary Tree | [maximum-depth-of-binary-tree.py](course/trees-and-graphs/binary-tree-dfs/examples/maximum-depth-of-binary-tree.py) |
+| Maximum Depth of Binary Tree (iterative) | [maximum-depth-of-binary-tree-iterative.py](course/trees-and-graphs/binary-tree-dfs/examples/maximum-depth-of-binary-tree-iterative.py) |
+| Path Sum | [path-sum.py](course/trees-and-graphs/binary-tree-dfs/examples/path-sum.py) |
+| Path Sum (iterative) | [path-sum-iterative.py](course/trees-and-graphs/binary-tree-dfs/examples/path-sum-iterative.py) |
+| Count Good Nodes in Binary Tree | [count-good-nodes-in-binary-tree.py](course/trees-and-graphs/binary-tree-dfs/examples/count-good-nodes-in-binary-tree.py) |
+| Count Good Nodes in Binary Tree (iterative) | [count-good-nodes-in-binary-tree-iterative.py](course/trees-and-graphs/binary-tree-dfs/examples/count-good-nodes-in-binary-tree-iterative.py) |
+| Same Tree | [same-tree.py](course/trees-and-graphs/binary-tree-dfs/examples/same-tree.py) |
+| Same Tree (iterative) | [same-tree-iterative.py](course/trees-and-graphs/binary-tree-dfs/examples/same-tree-iterative.py) |
+| Lowest Common Ancestor of a Binary Tree | [lowest-common-ancestor-of-a-binary-tree.py](course/trees-and-graphs/binary-tree-dfs/examples/lowest-common-ancestor-of-a-binary-tree.py) |
 
 ## Exercise solutions
 

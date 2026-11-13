@@ -43,6 +43,9 @@ stacks/
   string-problems/
 queues/
 monotonic/
+trees-and-graphs/
+  binary-trees/
+  binary-tree-dfs/
 ```
 
 Per chapter:
@@ -51,7 +54,7 @@ Per chapter:
 - `examples/` — worked course examples (kebab-case, one file per problem); a session solution is added only when the course has no copy of that problem
 - `practice/` — your attempts (`YYYY-MM-DD-ProblemName.py`)
 
-Add new chapter folders as you reach them (trees, graphs, binary-search, dp, …).
+Add new chapter folders as you reach them (graphs, binary-search, dp, …).
 
 ---
 

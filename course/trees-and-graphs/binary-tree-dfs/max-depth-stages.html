@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>maxDepth — every L/R step</title>
+  <style>
+    :root {
+      --fg: #1a1a1a;
+      --muted: #f0f0f0;
+      --blue: #dbeafe;
+      --purple: #ede9fe;
+      --amber: #fef3c7;
+      --border: #ccc;
+    }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+      color: var(--fg);
+    }
+    label { display: block; margin-bottom: 8px; }
+    .row-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row-controls button {
+      font: inherit;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .row-controls button:hover { background: var(--muted); }
+    .legend { display: flex; gap: 16px; margin: 8px 0 12px; font-size: 14px; flex-wrap: wrap; }
+    .swatch {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 1px solid var(--border);
+    }
+    .blue { background: var(--blue); }
+    .purple { background: var(--purple); }
+    .amber { background: var(--amber); }
+    #detail { color: #555; font-size: 14px; line-height: 1.45; min-height: 3.2em; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 640px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    svg.tree {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .stack-panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stack-panel h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .stack-hint {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: #555;
+    }
+    .stack-well {
+      flex: 1;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-start;
+      gap: 6px;
+      min-height: 320px;
+      padding: 8px;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+    .plate {
+      border: 1.5px solid var(--fg);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.35;
+      background: var(--muted);
+    }
+    .plate.current { background: var(--amber); }
+    .plate .lr {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .stack-empty {
+      margin: auto;
+      color: #888;
+      font-size: 13px;
+    }
+    .shape {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13px;
+      background: #f6f6f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      white-space: pre;
+      line-height: 1.25;
+      overflow-x: auto;
+    }
+    #stepnum { color: #555; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>maxDepth — L and R at every step</h1>
+  <p style="color:#555;font-size:14px;margin-top:0">
+    <code>?</code> means “not known yet.” A side becomes a number only after that recursive call returns
+    (or immediately <code>0</code> if the child pointer is <code>None</code>).
+  </p>
+  <pre class="shape">        1
+       / \
+      2   3
+     /
+    4
+     \
+      5
+       \
+        6
+       / \
+      7   8
+           \
+            9</pre>
+
+  <div class="row-controls">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <label style="margin:0;flex:1;min-width:180px">
+      Stage
+      <input id="stage" type="range" min="0" max="24" value="0" />
+    </label>
+    <span id="stepnum"></span>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch amber"></span>Current call</span>
+    <span><span class="swatch blue"></span>Just finished (has answer)</span>
+    <span><span class="swatch purple"></span>Answer already known</span>
+  </div>
+  <h2 id="title" style="font-size:1.1rem;margin:0">Start</h2>
+  <p id="subtitle" style="margin:4px 0 12px;color:#555"></p>
+
+  <div class="layout">
+    <svg class="tree" viewBox="0 0 560 520" role="img" aria-labelledby="title subtitle">
+      <g id="edges" stroke="#1a1a1a" stroke-width="1.5" fill="none"></g>
+      <g id="nodes" font-size="11" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"></g>
+    </svg>
+    <aside class="stack-panel">
+      <h3>Call stack</h3>
+      <p class="stack-hint">Each plate shows that frame’s L / R so far.</p>
+      <div id="stack" class="stack-well" aria-live="polite"></div>
+    </aside>
+  </div>
+  <p id="detail"></p>
+
+  <script>
+    const nodes = [
+      {id:1, x:280, y:36,  l:2, r:3},
+      {id:2, x:160, y:100, l:4, r:null},
+      {id:3, x:420, y:100, l:null, r:null},
+      {id:4, x:100, y:170, l:null, r:5},
+      {id:5, x:160, y:240, l:null, r:6},
+      {id:6, x:230, y:310, l:7, r:8},
+      {id:7, x:140, y:390, l:null, r:null},
+      {id:8, x:320, y:390, l:null, r:9},
+      {id:9, x:400, y:470, l:null, r:null},
+    ];
+    const depth = {1:7, 2:6, 3:1, 4:5, 5:4, 6:3, 7:1, 8:2, 9:1};
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+    // frames[id] = {L, R} where value is number or "?"
+    // stack: root → current
+    // known: nodes whose final depth is known
+    // fresh: just completed this step
+    const stages = [
+      {
+        title: "Start",
+        sub: "nothing on the stack",
+        stack: [],
+        frames: {},
+        known: [],
+        fresh: [],
+        current: null,
+        detail: "We’re about to call maxDepth(1). No L/R yet.",
+      },
+      {
+        title: "Enter 1",
+        sub: "down",
+        stack: [1],
+        frames: {1: {L:"?", R:"?"}},
+        known: [],
+        fresh: [],
+        current: 1,
+        detail: "Push 1. Need left first → call maxDepth(2). L and R both still unknown.",
+      },
+      {
+        title: "Enter 2",
+        sub: "down",
+        stack: [1, 2],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}},
+        known: [],
+        fresh: [],
+        current: 2,
+        detail: "Push 2. Call left child 4. (2 has no right child — that will be 0 later.)",
+      },
+      {
+        title: "Enter 4",
+        sub: "down",
+        stack: [1, 2, 4],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:"?",R:"?"}},
+        known: [],
+        fresh: [],
+        current: 4,
+        detail: "Push 4. Left pointer is None → left call returns 0 immediately.",
+      },
+      {
+        title: "4 gets L=0",
+        sub: "still on 4 — about to go right",
+        stack: [1, 2, 4],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}},
+        known: [],
+        fresh: [],
+        current: 4,
+        detail: "4.left was None, so L=0. R still ?. Now call maxDepth(5).",
+      },
+      {
+        title: "Enter 5",
+        sub: "down",
+        stack: [1, 2, 4, 5],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:"?",R:"?"}},
+        known: [],
+        fresh: [],
+        current: 5,
+        detail: "Push 5. Left is None → will set L=0 next.",
+      },
+      {
+        title: "5 gets L=0",
+        sub: "still on 5 — about to go right",
+        stack: [1, 2, 4, 5],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}},
+        known: [],
+        fresh: [],
+        current: 5,
+        detail: "5: L=0, R=?. Call maxDepth(6).",
+      },
+      {
+        title: "Enter 6",
+        sub: "down",
+        stack: [1, 2, 4, 5, 6],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:"?",R:"?"}},
+        known: [],
+        fresh: [],
+        current: 6,
+        detail: "Push 6. Call left child 7 first.",
+      },
+      {
+        title: "Enter 7 (leaf)",
+        sub: "down — deepest on left fork",
+        stack: [1, 2, 4, 5, 6, 7],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:"?",R:"?"}, 7:{L:"?",R:"?"}},
+        known: [],
+        fresh: [],
+        current: 7,
+        detail: "Push 7. Both children None.",
+      },
+      {
+        title: "7 returns",
+        sub: "up — L=0 R=0 → 1",
+        stack: [1, 2, 4, 5, 6, 7],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:"?",R:"?"}, 7:{L:0,R:0}},
+        known: [],
+        fresh: [7],
+        current: 7,
+        detail: "7: L=0, R=0 → return 1. Pop plate 7. That 1 becomes 6’s L.",
+      },
+      {
+        title: "6 gets L=1",
+        sub: "back on 6 — still need right",
+        stack: [1, 2, 4, 5, 6],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}},
+        known: [7],
+        fresh: [],
+        current: 6,
+        detail: "Popped 7. Now 6 has L=1, R=?. Call maxDepth(8).",
+      },
+      {
+        title: "Enter 8",
+        sub: "down again",
+        stack: [1, 2, 4, 5, 6, 8],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}, 8:{L:"?",R:"?"}},
+        known: [7],
+        fresh: [],
+        current: 8,
+        detail: "Push 8. Left is None → L will be 0.",
+      },
+      {
+        title: "8 gets L=0",
+        sub: "still on 8 — go right",
+        stack: [1, 2, 4, 5, 6, 8],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}, 8:{L:0,R:"?"}},
+        known: [7],
+        fresh: [],
+        current: 8,
+        detail: "8: L=0, R=?. Call maxDepth(9).",
+      },
+      {
+        title: "Enter 9 (leaf)",
+        sub: "down — deepest overall",
+        stack: [1, 2, 4, 5, 6, 8, 9],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}, 8:{L:0,R:"?"}, 9:{L:"?",R:"?"}},
+        known: [7],
+        fresh: [],
+        current: 9,
+        detail: "Tallest stack. 9 is a leaf.",
+      },
+      {
+        title: "9 returns",
+        sub: "up — L=0 R=0 → 1",
+        stack: [1, 2, 4, 5, 6, 8, 9],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}, 8:{L:0,R:"?"}, 9:{L:0,R:0}},
+        known: [7],
+        fresh: [9],
+        current: 9,
+        detail: "9 returns 1. Pop 9. That becomes 8’s R.",
+      },
+      {
+        title: "8 returns",
+        sub: "up — L=0 R=1 → 2",
+        stack: [1, 2, 4, 5, 6, 8],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:"?"}, 8:{L:0,R:1}},
+        known: [7, 9],
+        fresh: [8],
+        current: 8,
+        detail: "8 now has both sides: max(0,1)+1 = 2. Pop 8 → becomes 6’s R.",
+      },
+      {
+        title: "6 returns",
+        sub: "up — L=1 R=2 → 3",
+        stack: [1, 2, 4, 5, 6],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:"?"}, 6:{L:1,R:2}},
+        known: [7, 8, 9],
+        fresh: [6],
+        current: 6,
+        detail: "6: max(1,2)+1 = 3. Pop 6 → becomes 5’s R.",
+      },
+      {
+        title: "5 returns",
+        sub: "up — L=0 R=3 → 4",
+        stack: [1, 2, 4, 5],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:"?"}, 5:{L:0,R:3}},
+        known: [6, 7, 8, 9],
+        fresh: [5],
+        current: 5,
+        detail: "5: max(0,3)+1 = 4. Pop 5 → becomes 4’s R.",
+      },
+      {
+        title: "4 returns",
+        sub: "up — L=0 R=4 → 5",
+        stack: [1, 2, 4],
+        frames: {1:{L:"?",R:"?"}, 2:{L:"?",R:"?"}, 4:{L:0,R:4}},
+        known: [5, 6, 7, 8, 9],
+        fresh: [4],
+        current: 4,
+        detail: "4: max(0,4)+1 = 5. Pop 4 → becomes 2’s L.",
+      },
+      {
+        title: "2 gets L=5, R=0",
+        sub: "back on 2 — no right child",
+        stack: [1, 2],
+        frames: {1:{L:"?",R:"?"}, 2:{L:5,R:0}},
+        known: [4, 5, 6, 7, 8, 9],
+        fresh: [],
+        current: 2,
+        detail: "2’s right pointer is None, so R=0 without another recursive call. Ready to return.",
+      },
+      {
+        title: "2 returns",
+        sub: "up — L=5 R=0 → 6",
+        stack: [1, 2],
+        frames: {1:{L:"?",R:"?"}, 2:{L:5,R:0}},
+        known: [4, 5, 6, 7, 8, 9],
+        fresh: [2],
+        current: 2,
+        detail: "2: max(5,0)+1 = 6. Pop 2 → becomes 1’s L.",
+      },
+      {
+        title: "1 gets L=6",
+        sub: "back on root — still need right",
+        stack: [1],
+        frames: {1:{L:6,R:"?"}},
+        known: [2, 4, 5, 6, 7, 8, 9],
+        fresh: [],
+        current: 1,
+        detail: "Left side done. 1: L=6, R=?. Now call maxDepth(3).",
+      },
+      {
+        title: "Enter 3 (leaf)",
+        sub: "down the short right side",
+        stack: [1, 3],
+        frames: {1:{L:6,R:"?"}, 3:{L:"?",R:"?"}},
+        known: [2, 4, 5, 6, 7, 8, 9],
+        fresh: [],
+        current: 3,
+        detail: "Push 3. Stack is short — right side is tiny compared to the left zig-zag.",
+      },
+      {
+        title: "3 returns",
+        sub: "up — L=0 R=0 → 1",
+        stack: [1, 3],
+        frames: {1:{L:6,R:"?"}, 3:{L:0,R:0}},
+        known: [2, 4, 5, 6, 7, 8, 9],
+        fresh: [3],
+        current: 3,
+        detail: "3 returns 1. Pop 3 → becomes 1’s R.",
+      },
+      {
+        title: "1 returns",
+        sub: "up — L=6 R=1 → 7",
+        stack: [1],
+        frames: {1:{L:6,R:1}},
+        known: [2, 3, 4, 5, 6, 7, 8, 9],
+        fresh: [1],
+        current: 1,
+        detail: "1: max(6,1)+1 = 7. Final answer. Pop 1 → stack empty.",
+      },
+      {
+        title: "Done",
+        sub: "stack empty",
+        stack: [],
+        frames: {},
+        known: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        fresh: [1],
+        current: null,
+        detail: "Every plate is gone. maxDepth(1) returned 7.",
+      },
+    ];
+
+    const edgesG = document.getElementById("edges");
+    const g = document.getElementById("nodes");
+    const stackEl = document.getElementById("stack");
+    const input = document.getElementById("stage");
+    const title = document.getElementById("title");
+    const subtitle = document.getElementById("subtitle");
+    const detail = document.getElementById("detail");
+    const stepnum = document.getElementById("stepnum");
+
+    input.max = String(stages.length - 1);
+
+    for (const n of nodes) {
+      for (const childId of [n.l, n.r]) {
+        if (childId == null) continue;
+        const c = byId[childId];
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", n.x);
+        line.setAttribute("y1", n.y);
+        line.setAttribute("x2", c.x);
+        line.setAttribute("y2", c.y);
+        edgesG.appendChild(line);
+      }
+    }
+
+    function fmtLR(fr) {
+      if (!fr) return "";
+      return "L=" + fr.L + "  R=" + fr.R;
+    }
+
+    function nodeLabel(n, s) {
+      const known = new Set([...s.known, ...s.fresh]);
+      const fr = s.frames[n.id];
+      if (fr) {
+        const done = known.has(n.id) && fr.L !== "?" && fr.R !== "?";
+        if (done) return n.id + "  " + fmtLR(fr) + " → " + depth[n.id];
+        return n.id + "  " + fmtLR(fr);
+      }
+      if (known.has(n.id)) {
+        return n.id + "  L=" + (n.l==null?0:depth[n.l]) + " R=" + (n.r==null?0:depth[n.r]) + " → " + depth[n.id];
+      }
+      return String(n.id);
+    }
+
+    function paintStack(s) {
+      stackEl.innerHTML = "";
+      if (s.stack.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "stack-empty";
+        empty.textContent = "(empty)";
+        stackEl.appendChild(empty);
+        return;
+      }
+      for (const id of s.stack) {
+        const plate = document.createElement("div");
+        plate.className = "plate" + (id === s.current ? " current" : "");
+        const fr = s.frames[id] || {L:"?", R:"?"};
+        plate.innerHTML = "<div>maxDepth(" + id + ")</div><div class='lr'>" + fmtLR(fr) + "</div>";
+        stackEl.appendChild(plate);
+      }
+    }
+
+    function paint(si) {
+      const s = stages[si];
+      title.textContent = s.title;
+      subtitle.textContent = s.sub;
+      detail.textContent = s.detail;
+      stepnum.textContent = "Step " + si + " / " + (stages.length - 1);
+
+      const known = new Set([...s.known, ...s.fresh]);
+      const fresh = new Set(s.fresh);
+      g.innerHTML = "";
+      for (const n of nodes) {
+        const isFresh = fresh.has(n.id);
+        const isKnown = known.has(n.id);
+        const isCurrent = n.id === s.current;
+        const hasFrame = !!s.frames[n.id];
+        const wide = hasFrame || isKnown;
+        const w = wide ? 132 : 36;
+        const h = wide ? 44 : 28;
+        const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", n.x - w / 2);
+        rect.setAttribute("y", n.y - h / 2);
+        rect.setAttribute("width", w);
+        rect.setAttribute("height", h);
+        rect.setAttribute("rx", "8");
+        let fill = "#f0f0f0";
+        if (isFresh) fill = "#dbeafe";
+        else if (isKnown) fill = "#ede9fe";
+        else if (isCurrent) fill = "#fef3c7";
+        else if (hasFrame) fill = "#fef3c7";
+        rect.setAttribute("fill", fill);
+        rect.setAttribute("stroke", isCurrent ? "#b45309" : "#1a1a1a");
+        rect.setAttribute("stroke-width", isCurrent ? "2.5" : "1.5");
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", n.x);
+        text.setAttribute("y", n.y + 4);
+        text.setAttribute("text-anchor", "middle");
+        text.textContent = nodeLabel(n, s);
+        grp.appendChild(rect);
+        grp.appendChild(text);
+        g.appendChild(grp);
+      }
+      paintStack(s);
+    }
+
+    function setStage(si) {
+      si = Math.max(0, Math.min(stages.length - 1, si));
+      input.value = String(si);
+      paint(si);
+    }
+
+    input.addEventListener("input", () => paint(+input.value));
+    document.getElementById("prev").addEventListener("click", () => setStage(+input.value - 1));
+    document.getElementById("next").addEventListener("click", () => setStage(+input.value + 1));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); setStage(+input.value + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); setStage(+input.value - 1); }
+    });
+    paint(0);
+  </script>
+</body>
+</html>

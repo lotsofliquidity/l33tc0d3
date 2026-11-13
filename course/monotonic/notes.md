@@ -14,6 +14,16 @@ A stack or deque that is **always sorted**: before you push, you pop everything 
 
 The invariant is load-bearing because of *why* popping is safe: if a newer element is at least as good as an older one, the older one can never be the answer for anything that comes later. It is blocked forever, so delete it now.
 
+### How to state the invariant
+After every iteration, name four things:
+
+1. What does each stored item represent?
+2. What ordering does the stack or deque maintain?
+3. Why is the top or front the only place to inspect next?
+4. Why is it safe to discard an item when the pop condition is met?
+
+For Daily Temperatures, the invariant is: **the stack contains earlier indices whose warmer day has not been found, ordered from warmer to cooler temperatures**. A warmer current temperature resolves the top index, so that index is popped and its answer is written. Each index is pushed once and popped once, which is why the `while` loop is still `O(n)` overall.
+
 The course's transitivity argument (Daily Temperatures): if `32` is not warmer than `33`, and `33` is not warmer than `34`, then `32` is not warmer than `34`. So there is no point resolving `34` before you have resolved `33` — resolve the **most recent unresolved** thing first. That is LIFO → a stack.
 
 ### "Decreasing" actually means *non-increasing* — log this

@@ -17,6 +17,16 @@ A stack is the **abstract interface**, not a specific data structure. The defini
 
 **Stacks and recursion are the same shape.** Function calls are pushed on a call stack; the call at the top is the active one; a `return` (or end of function) pops it. An explicit stack in an algorithm often mirrors that.
 
+### How to state the invariant
+After every iteration, say what the stack means:
+
+1. What does each item represent?
+2. Why is the top the only item that can resolve next?
+3. What event allows an item to be popped?
+4. What does a non-empty stack mean when the loop ends?
+
+For matching brackets, the invariant is: **the stack contains openers that are still unresolved, and the top is the most recent unresolved opener**. A closing bracket must match that top; a mismatch or an empty stack makes the input invalid. For adjacent-deletion problems, the stack is the fully reduced form of the processed prefix, so a new character can only interact with the top.
+
 ## Pattern / template
 Terminology: **push** = insert at the top, **pop** = remove the top, **peek** = look at the top without removing.
 

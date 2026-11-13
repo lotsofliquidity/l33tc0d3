@@ -170,6 +170,10 @@ Parked before an attempt. Not a mistake. Removed when you start the stub.
 
 | Problem | Chapter | Stub | Parked |
 |---|---|---|---|
+| Path Sum | Binary tree DFS | [2026-11-10-PathSum.py](course/trees-and-graphs/binary-tree-dfs/practice/2026-11-10-PathSum.py) | 2026-11-10 |
+| Count Good Nodes in Binary Tree | Binary tree DFS | [2026-11-10-CountGoodNodesInBinaryTree.py](course/trees-and-graphs/binary-tree-dfs/practice/2026-11-10-CountGoodNodesInBinaryTree.py) | 2026-11-10 |
+| Same Tree | Binary tree DFS | [2026-11-10-SameTree.py](course/trees-and-graphs/binary-tree-dfs/practice/2026-11-10-SameTree.py) | 2026-11-10 |
+| Lowest Common Ancestor of a Binary Tree | Binary tree DFS | [2026-11-10-LowestCommonAncestorOfABinaryTree.py](course/trees-and-graphs/binary-tree-dfs/practice/2026-11-10-LowestCommonAncestorOfABinaryTree.py) | 2026-11-10 |
 
 ---
 
