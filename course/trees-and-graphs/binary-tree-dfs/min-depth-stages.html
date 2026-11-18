@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>minDepth — why not just min()?</title>
+  <style>
+    :root {
+      --fg: #1a1a1a;
+      --muted: #f0f0f0;
+      --blue: #dbeafe;
+      --purple: #ede9fe;
+      --amber: #fef3c7;
+      --rose: #ffe4e6;
+      --border: #ccc;
+    }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+      color: var(--fg);
+    }
+    .row-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row-controls button, .tabs button {
+      font: inherit;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .row-controls button:hover, .tabs button:hover { background: var(--muted); }
+    .tabs button.active {
+      background: #1a1a1a;
+      color: #fff;
+      border-color: #1a1a1a;
+    }
+    .legend { display: flex; gap: 16px; margin: 8px 0 12px; font-size: 14px; flex-wrap: wrap; }
+    .swatch {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 1px solid var(--border);
+    }
+    .blue { background: var(--blue); }
+    .purple { background: var(--purple); }
+    .amber { background: var(--amber); }
+    .rose { background: var(--rose); }
+    #detail { color: #555; font-size: 14px; line-height: 1.45; min-height: 3.2em; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 640px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    svg.tree {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .stack-panel {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stack-panel h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 600; }
+    .stack-hint { margin: 0 0 12px; font-size: 12px; color: #555; }
+    .stack-well {
+      flex: 1;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-start;
+      gap: 6px;
+      min-height: 280px;
+      padding: 8px;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+    .plate {
+      border: 1.5px solid var(--fg);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.35;
+      background: var(--muted);
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .plate.current { background: var(--amber); }
+    .plate .note { font-size: 10px; color: #666; margin-top: 2px; }
+    .stack-empty { margin: auto; color: #888; font-size: 13px; }
+    .shape {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13px;
+      background: #f6f6f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      white-space: pre;
+      line-height: 1.25;
+      overflow-x: auto;
+    }
+    .callout {
+      background: var(--rose);
+      border: 1px solid #fda4af;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin: 12px 0;
+    }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } }
+    .compare div {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      background: #fff;
+    }
+    #stepnum { color: #555; font-size: 13px; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <h1>minDepth — every step</h1>
+  <p style="color:#555;font-size:14px;margin-top:0">
+    Same recursive shape as <code>maxDepth</code>, but a missing child is
+    <strong>not</strong> a leaf path of length 0. You only measure paths that end at a real leaf.
+  </p>
+
+  <div class="compare">
+    <div>
+      <strong>maxDepth</strong><br/>
+      Missing child → <code>0</code>, then <code>max(L,R)+1</code>.
+      Empty side is fine; you want the longer real side.
+    </div>
+    <div>
+      <strong>minDepth</strong><br/>
+      Missing child → <em>ignore that side</em>.
+      If only one child exists, you <strong>must</strong> go that way (+1).
+      Only when <em>both</em> exist do you take <code>min(L,R)+1</code>.
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Trap:</strong> <code>return min(minDepth(left), minDepth(right)) + 1</code>
+    blindly is wrong. For a node with only a right child,
+    <code>minDepth(left)</code> is <code>0</code>, so you’d get <code>min(0, …)+1 = 1</code>
+    and pretend the node itself is almost a leaf — but it isn’t (it has a child).
+  </div>
+
+  <div class="tabs" style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" id="tab1" class="active">Example 1 → 2</button>
+    <button type="button" id="tab2">Example 2 → 5 (the trap)</button>
+  </div>
+  <pre class="shape" id="shape"></pre>
+
+  <div class="row-controls">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <label style="margin:0;flex:1;min-width:180px">
+      Stage
+      <input id="stage" type="range" min="0" max="1" value="0" />
+    </label>
+    <span id="stepnum"></span>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch amber"></span>Current call</span>
+    <span><span class="swatch blue"></span>Just returned</span>
+    <span><span class="swatch purple"></span>Answer known</span>
+    <span><span class="swatch rose"></span>Skipped side (no child)</span>
+  </div>
+  <h2 id="title" style="font-size:1.1rem;margin:0">Start</h2>
+  <p id="subtitle" style="margin:4px 0 12px;color:#555"></p>
+
+  <div class="layout">
+    <svg class="tree" id="svg" viewBox="0 0 560 420" role="img">
+      <g id="edges" stroke="#1a1a1a" stroke-width="1.5" fill="none"></g>
+      <g id="nodes" font-size="11" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"></g>
+    </svg>
+    <aside class="stack-panel">
+      <h3>Call stack</h3>
+      <p class="stack-hint">Plate shows decision: leaf / one-child / min of both.</p>
+      <div id="stack" class="stack-well"></div>
+    </aside>
+  </div>
+  <p id="detail"></p>
+
+  <script>
+    const trees = {
+      ex1: {
+        shape:
+`    3
+   / \\
+  9  20
+     / \\
+   15   7
+→ min depth 2  (path 3→9)`,
+        nodes: [
+          {id:3, x:280, y:40,  l:9, r:20},
+          {id:9, x:160, y:130, l:null, r:null},
+          {id:20,x:400, y:130, l:15, r:7},
+          {id:15,x:340, y:230, l:null, r:null},
+          {id:7, x:460, y:230, l:null, r:null},
+        ],
+        depth: {3:2, 9:1, 20:2, 15:1, 7:1},
+        viewBox: "0 0 560 300",
+        stages: [
+          {title:"Start", sub:"empty stack", stack:[], known:[], fresh:[], current:null,
+           labels:{}, detail:"Ask: shortest root→leaf path (count nodes)."},
+          {title:"Enter 3", sub:"both children exist", stack:[3], known:[], fresh:[], current:3,
+           labels:{3:"both kids → need min(L,R)+1"},
+           detail:"3 has left 9 and right 20. So we will compute both, then take min."},
+          {title:"Enter 9 (leaf)", sub:"down left first", stack:[3,9], known:[], fresh:[], current:9,
+           labels:{3:"waiting on left…", 9:"leaf?"},
+           detail:"Left first (same order as maxDepth). 9 has no children."},
+          {title:"9 returns 1", sub:"leaf → 1", stack:[3,9], known:[], fresh:[9], current:9,
+           labels:{3:"L=1, R=?", 9:"leaf → 1"},
+           detail:"Leaf rule: return 1. Pop 9. That becomes 3’s left result."},
+          {title:"3 has L=1", sub:"now explore right", stack:[3], known:[9], fresh:[], current:3,
+           labels:{3:"L=1, R=?"},
+           detail:"Left done. Call minDepth(20)."},
+          {title:"Enter 20", sub:"both children exist", stack:[3,20], known:[9], fresh:[], current:20,
+           labels:{3:"L=1, R=?", 20:"both kids"},
+           detail:"20 also has two children — same pattern."},
+          {title:"15 returns 1", sub:"leaf", stack:[3,20,15], known:[9], fresh:[15], current:15,
+           labels:{3:"L=1, R=?", 20:"L=1, R=?", 15:"leaf → 1"},
+           detail:"15 is a leaf → 1."},
+          {title:"7 returns 1", sub:"leaf", stack:[3,20,7], known:[9,15], fresh:[7], current:7,
+           labels:{3:"L=1, R=?", 20:"L=1, R=?", 7:"leaf → 1"},
+           detail:"7 is a leaf → 1."},
+          {title:"20 returns 2", sub:"min(1,1)+1", stack:[3,20], known:[9,15,7], fresh:[20], current:20,
+           labels:{3:"L=1, R=2", 20:"min(1,1)+1 → 2"},
+           detail:"Both sides exist: min(1,1)+1 = 2. Pop 20 → 3’s R."},
+          {title:"3 returns 2", sub:"min(1,2)+1", stack:[3], known:[9,20,15,7], fresh:[3], current:3,
+           labels:{3:"min(1,2)+1 → 2"},
+           detail:"min(1, 2)+1 = 2. Shortest path is 3→9. Done."},
+          {title:"Done", sub:"answer 2", stack:[], known:[3,9,20,15,7], fresh:[3], current:null,
+           labels:{}, detail:"Same combine-up idea as maxDepth — here with min, and only because both children existed at 3 and 20."},
+        ],
+      },
+      ex2: {
+        shape:
+`2
+ \\
+  3
+   \\
+    4
+     \\
+      5
+       \\
+        6
+→ min depth 5
+
+Blind min(0, right)+1 would wrongly say 1 at node 2.`,
+        nodes: [
+          {id:2, x:200, y:36,  l:null, r:3},
+          {id:3, x:280, y:110, l:null, r:4},
+          {id:4, x:360, y:184, l:null, r:5},
+          {id:5, x:440, y:258, l:null, r:6},
+          {id:6, x:500, y:340, l:null, r:null},
+        ],
+        depth: {2:5, 3:4, 4:3, 5:2, 6:1},
+        viewBox: "0 0 560 400",
+        stages: [
+          {title:"Start", sub:"the trap tree", stack:[], known:[], fresh:[], current:null,
+           labels:{},
+           detail:"Only one leaf: 6. Every node above has only a right child."},
+          {title:"Enter 2", sub:"NO left child", stack:[2], known:[], fresh:[], current:2,
+           labels:{2:"left missing → NOT L=0"},
+           detail:"If this were maxDepth, left would be 0. For minDepth we do NOT treat that as a path. Code: if not left: return minDepth(right)+1."},
+          {title:"Wrong idea (don’t)", sub:"why blind min fails", stack:[2], known:[], fresh:[], current:2,
+           labels:{2:"WRONG: min(0, ?)+1 → 1"},
+           detail:"Blind min(minDepth(None), …)+1 sees 0 on the left and returns 1 — as if 2 were next to a leaf. But 2 isn’t a leaf; it has child 3."},
+          {title:"Correct: only follow right", sub:"go to 3", stack:[2], known:[], fresh:[], current:2,
+           labels:{2:"one child → right+1"},
+           detail:"Skip the empty left entirely. Call minDepth(3)."},
+          {title:"Enter 3…5", sub:"same one-child rule", stack:[2,3,4,5], known:[], fresh:[], current:5,
+           labels:{2:"…", 3:"one child", 4:"one child", 5:"one child"},
+           detail:"Each of 3,4,5 has only a right child — same rule, keep going down."},
+          {title:"Enter 6 (leaf)", sub:"deepest / only leaf", stack:[2,3,4,5,6], known:[], fresh:[], current:6,
+           labels:{6:"leaf → 1"},
+           detail:"Both children missing → return 1."},
+          {title:"6 returns 1", sub:"up", stack:[2,3,4,5,6], known:[], fresh:[6], current:6,
+           labels:{5:"right=1 → 2", 6:"1"},
+           detail:"Pop 6. Node 5: only right existed, so return 1+1 = 2."},
+          {title:"5 returns 2", sub:"up", stack:[2,3,4,5], known:[6], fresh:[5], current:5,
+           labels:{4:"→ 3", 5:"2"},
+           detail:"4 returns 2+1 = 3."},
+          {title:"4 returns 3", sub:"up", stack:[2,3,4], known:[6,5], fresh:[4], current:4,
+           labels:{3:"→ 4", 4:"3"},
+           detail:"3 returns 3+1 = 4."},
+          {title:"3 returns 4", sub:"up", stack:[2,3], known:[6,5,4], fresh:[3], current:3,
+           labels:{2:"→ 5", 3:"4"},
+           detail:"2 returns 4+1 = 5."},
+          {title:"2 returns 5", sub:"answer", stack:[2], known:[6,5,4,3], fresh:[2], current:2,
+           labels:{2:"5"},
+           detail:"Only path is 2→3→4→5→6 (5 nodes). One-child rule all the way."},
+          {title:"Done", sub:"answer 5", stack:[], known:[2,3,4,5,6], fresh:[2], current:null,
+           labels:{},
+           detail:"Remember: empty child ≠ depth 0 for minDepth. Only real leaves count."},
+        ],
+      },
+    };
+
+    let mode = "ex1";
+    let stages = trees.ex1.stages;
+
+    const edgesG = document.getElementById("edges");
+    const g = document.getElementById("nodes");
+    const stackEl = document.getElementById("stack");
+    const input = document.getElementById("stage");
+    const title = document.getElementById("title");
+    const subtitle = document.getElementById("subtitle");
+    const detail = document.getElementById("detail");
+    const stepnum = document.getElementById("stepnum");
+    const shape = document.getElementById("shape");
+    const svg = document.getElementById("svg");
+
+    function byIdMap(nodes) {
+      return Object.fromEntries(nodes.map(n => [n.id, n]));
+    }
+
+    function drawEdges(nodes) {
+      edgesG.innerHTML = "";
+      const byId = byIdMap(nodes);
+      for (const n of nodes) {
+        for (const childId of [n.l, n.r]) {
+          if (childId == null) continue;
+          const c = byId[childId];
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", n.x);
+          line.setAttribute("y1", n.y);
+          line.setAttribute("x2", c.x);
+          line.setAttribute("y2", c.y);
+          edgesG.appendChild(line);
+        }
+      }
+    }
+
+    function loadMode(m) {
+      mode = m;
+      const t = trees[m];
+      stages = t.stages;
+      shape.textContent = t.shape;
+      svg.setAttribute("viewBox", t.viewBox);
+      drawEdges(t.nodes);
+      document.getElementById("tab1").classList.toggle("active", m === "ex1");
+      document.getElementById("tab2").classList.toggle("active", m === "ex2");
+      input.max = String(stages.length - 1);
+      setStage(0);
+    }
+
+    function paintStack(s) {
+      stackEl.innerHTML = "";
+      if (!s.stack.length) {
+        const empty = document.createElement("div");
+        empty.className = "stack-empty";
+        empty.textContent = "(empty)";
+        stackEl.appendChild(empty);
+        return;
+      }
+      for (const id of s.stack) {
+        const plate = document.createElement("div");
+        plate.className = "plate" + (id === s.current ? " current" : "");
+        const lab = (s.labels && s.labels[id]) || ("minDepth(" + id + ")");
+        plate.innerHTML = "<div>minDepth(" + id + ")</div><div class='note'>" + lab + "</div>";
+        stackEl.appendChild(plate);
+      }
+    }
+
+    function paint(si) {
+      const t = trees[mode];
+      const s = stages[si];
+      title.textContent = s.title;
+      subtitle.textContent = s.sub;
+      detail.textContent = s.detail;
+      stepnum.textContent = "Step " + si + " / " + (stages.length - 1);
+
+      const known = new Set([...(s.known || []), ...(s.fresh || [])]);
+      const fresh = new Set(s.fresh || []);
+      g.innerHTML = "";
+      for (const n of t.nodes) {
+        const isFresh = fresh.has(n.id);
+        const isKnown = known.has(n.id);
+        const isCurrent = n.id === s.current;
+        const lab = s.labels && s.labels[n.id];
+        const wide = !!(lab || isKnown);
+        const w = wide ? 150 : 36;
+        const h = wide ? 48 : 28;
+        const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", n.x - w / 2);
+        rect.setAttribute("y", n.y - h / 2);
+        rect.setAttribute("width", w);
+        rect.setAttribute("height", h);
+        rect.setAttribute("rx", "8");
+        let fill = "#f0f0f0";
+        if (lab && lab.includes("WRONG")) fill = "#ffe4e6";
+        else if (isFresh) fill = "#dbeafe";
+        else if (isKnown) fill = "#ede9fe";
+        else if (isCurrent) fill = "#fef3c7";
+        rect.setAttribute("fill", fill);
+        rect.setAttribute("stroke", isCurrent ? "#b45309" : "#1a1a1a");
+        rect.setAttribute("stroke-width", isCurrent ? "2.5" : "1.5");
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", n.x);
+        text.setAttribute("y", n.y + (wide ? -4 : 4));
+        text.setAttribute("text-anchor", "middle");
+        text.textContent = String(n.id);
+        grp.appendChild(rect);
+        grp.appendChild(text);
+        if (lab) {
+          const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t2.setAttribute("x", n.x);
+          t2.setAttribute("y", n.y + 14);
+          t2.setAttribute("text-anchor", "middle");
+          t2.setAttribute("font-size", "9");
+          t2.textContent = lab.length > 28 ? lab.slice(0, 26) + "…" : lab;
+          grp.appendChild(t2);
+        } else if (isKnown) {
+          const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t2.setAttribute("x", n.x);
+          t2.setAttribute("y", n.y + 14);
+          t2.setAttribute("text-anchor", "middle");
+          t2.setAttribute("font-size", "10");
+          t2.textContent = "→ " + t.depth[n.id];
+          grp.appendChild(t2);
+        }
+        g.appendChild(grp);
+      }
+      paintStack(s);
+    }
+
+    function setStage(si) {
+      si = Math.max(0, Math.min(stages.length - 1, si));
+      input.value = String(si);
+      paint(si);
+    }
+
+    document.getElementById("prev").addEventListener("click", () => setStage(+input.value - 1));
+    document.getElementById("next").addEventListener("click", () => setStage(+input.value + 1));
+    input.addEventListener("input", () => paint(+input.value));
+    document.getElementById("tab1").addEventListener("click", () => loadMode("ex1"));
+    document.getElementById("tab2").addEventListener("click", () => loadMode("ex2"));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); setStage(+input.value + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); setStage(+input.value - 1); }
+    });
+
+    loadMode("ex1");
+  </script>
+</body>
+</html>

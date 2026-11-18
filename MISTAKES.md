@@ -106,6 +106,7 @@ Note what is **not** in there: the correct solution. Checked answers are indexed
 | 24 | 2026-11-05 | Valid Parentheses | Stacks | You lost confidence partway through and said you didn't think you could do it, when you were actually very close. Ride out that moment a bit longer before declaring defeat. | 2026-11-12 | OPEN |
 | 25 | 2026-11-05 | Valid Palindrome | Two pointers | Could not finish the solution, needed repeated hints, and never traced the code to catch the pointer-crossing edge case. | 2026-11-12 | OPEN |
 | 26 | 2026-11-06 | Make The String Great | Stacks | The cancellation condition took many iterations. You kept comparing a character to a boolean, and you overcomplicated the upper/lower test instead of reducing it to one clean check. Passed the cases but couldn't state the invariant (`stack == reduce(s[:i+1])`) or argue why no `while` is needed — the pop never exposes a fresh pair. Revisit should cold-ask for that sentence before the code. | 2026-11-13 | OPEN |
+| 27 | 2026-11-16 | Minimum Depth of Binary Tree | Binary tree DFS | Couldn't finish — Path-Sum-style attempt crashed (dfs missing curr / used root not node); didn't reach the one-child vs blind-min trap. Needed the solution. | 2026-11-23 | OPEN |
 | | | | | | | |
 | | | | | | | |
 | | | | | | | |

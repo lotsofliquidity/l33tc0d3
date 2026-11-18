@@ -60,6 +60,7 @@ Same style as the article code above.
 
 | Problem | Reference |
 |---|---|
+| Minimum Depth of Binary Tree | [minimum-depth-of-binary-tree.py](course/trees-and-graphs/binary-tree-dfs/examples/minimum-depth-of-binary-tree.py) |
 | Contiguous Array | [contiguous-array.py](course/hashing/counting/examples/contiguous-array.py) |
 | Counting Elements | [counting-elements.py](course/hashing/counting/examples/counting-elements.py) |
 | Largest Unique Number | [largest-unique-number.py](course/hashing/counting/examples/largest-unique-number.py) |
