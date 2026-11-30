@@ -48,6 +48,12 @@ trees-and-graphs/
   binary-tree-dfs/
 ```
 
+Across all chapters:
+
+- [`REFERENCE.md`](REFERENCE.md) — the consolidated field manual: pattern picker,
+  one page per pattern, seed table, bug taxonomy, and the ladder for what's next.
+  Read Part 0 before any session.
+
 Per chapter:
 
 - `notes.md` — your high-signal study notes (not a full article dump)

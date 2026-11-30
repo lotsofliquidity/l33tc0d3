@@ -35,6 +35,7 @@ Here's the example problem — I don't understand the approach yet.
 
 ```
 course/                  # course follow-along
+  REFERENCE.md           # consolidated field manual (all patterns so far)
   arrays-and-strings/
     two-pointers/
     sliding-window/
