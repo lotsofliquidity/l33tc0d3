@@ -1,32 +1,18 @@
 # The field manual
 
-Everything from chapters 1–8 in one place: **arrays & strings** (subarrays, two
-pointers, sliding window, prefix sum), **hashing** (+ counting), **linked lists**,
-**stacks**, **queues**, **monotonic**, **binary trees & DFS**.
+This manual collects the patterns from chapters 1–8: **arrays & strings** (subarrays,
+two pointers, sliding window, prefix sum), **hashing** (+ counting), **linked lists**,
+**stacks**, **queues**, **monotonic structures**, and **binary-tree DFS**.
 
-The chapter `notes.md` files are the long form. This file is the copy you re-read
-before a session: one page per pattern, every claim compressed to the sentence that
-carries the reasoning.
+The goal is not to memorize every code listing. For each pattern, learn what clues point
+to it, what state the algorithm keeps, and why each update is safe. Then use the matching
+course example to practise writing the code. The chapter `notes.md` files have more detail.
 
 | Time you have | Read |
 |---|---|
 | 3 min, before you open a problem | Part 0 only |
 | 20 min refresh | Part 0 + the one pattern you're about to use (its **Your bites** note) |
-| 90 min, weekend | Part 0 → one pattern → cover its template → rewrite it from memory → run its trace |
-
-## Coming back after a break
-
-1. **Today (45 min).** Read Part 0. Then re-solve three *closed* easy problems as a
-   warm-up — [Squares of a Sorted Array](arrays-and-strings/two-pointers/squares-of-a-sorted-array.py),
-   [Missing Number](hashing/examples/missing-number.py),
-   [Simplify Path](stacks/string-problems/examples/simplify-path.py). These are warm-ups,
-   not cold checks: no Cold run log line unless one goes wrong.
-2. **This week.** Clear the overdue revisits in [`MISTAKES.md`](../MISTAKES.md) — 15 rows
-   as of 2026-11-25, oldest 2026-10-22. Do them cold (20-min cap), or take the *soon*
-   move if one fails twice.
-3. **Then.** Part 0 + the pattern you're weakest on, and start the ladder in Part 4.
-
----
+| 90 min, weekend | Part 0 → one pattern → explain its invariant → trace it → write and test the code |
 
 # Part 0 · The one-page card
 
@@ -34,9 +20,10 @@ carries the reasoning.
 
 | The prompt says | Reach for | Page |
 |---|---|---|
-| subarray / substring, "longest / shortest / at most / at least", metric gets worse as the window grows | sliding window | §2 |
-| subarray sum, "sum between i and j", many range queries, split points, **negatives present** | prefix sum | §3 |
-| "exactly k" subarrays, equal 0s and 1s, count of subarrays with a metric | prefix sum + hash map | §5 |
+| contiguous subarray / substring; a window metric changes predictably when either end moves | sliding window | §2 |
+| range sums or split points; especially sums with negative values | prefix sum | §3 |
+| count subarrays with an exact sum or exact count of a feature (like odd numbers) | prefix sum + hash map | §5 |
+| count subarrays with exactly `k` distinct values | sliding window: `at most k` minus `at most k-1` | §2 |
 | sorted array, pair with a target, palindrome, in-place, merge two sequences | two pointers | §1 |
 | "seen before", duplicates, frequency, group, anagram, membership instead of a scan | hash map / set | §4 |
 | next / previous greater or smaller, max or min of every window | monotonic stack / deque | §10 |
@@ -50,40 +37,41 @@ Two traps this table exists to prevent:
 - **Contiguous or not?** *Subarray / substring* → contiguous. *Subsequence* → order
   kept, gaps allowed (two pointers, or DP later). *Subset* → order irrelevant.
   A window or a prefix sum only ever answers contiguous questions.
-- **"Exactly k" is not "at most k".** At-most is monotone → window. Exactly is not
-  → prefix counts. `[1,2,1,2,1]` with `k = 3` breaks every plain-window attempt.
+- **"Exactly k" needs the right counting method.** For an exact sum or count of a feature
+  such as odd numbers, use prefix counts. For exactly `k` distinct values, count windows
+  with at most `k`, then subtract the count with at most `k-1`.
 
-## The seven questions before you type
+## Questions to ask before coding
 
 1. **Invariant.** One sentence, about the *data*: "after each step, X holds Y."
    If you can't say it, you don't have the algorithm yet — you have a shape.
-2. **Roles.** Say out loud what each pointer/variable *is for*: "`prev` is the front
-   of the list I'm building; `curr` is the front of the list I'm consuming."
-   Positional names (`prev`/`curr`) stop working at three live pointers.
-3. **Guard.** Which loop condition, and does it visit the middle (`<=`) or skip it (`<`)?
+2. **Roles.** Say out loud what each pointer/variable *is for*: in list reversal,
+   `prev` is the front of the already-reversed part; `curr` is the next node from the
+   original list. Names alone are not the explanation.
+3. **Guard.** Which loop condition? Does it include the middle (`<=`) or stop before it (`<`)?
 4. **Seed.** What must be true before index 0 works? (table below)
-5. **Return.** What exactly is `ans` / the return value at the end — and is it the
+5. **Return.** What exactly is the answer at the end — and is it the
    original head or the new one?
 6. **Edges.** Empty, one element, all equal, all negative, duplicates, target at
    position 0.
-7. **Cost.** What am I charging per step, and what is amortized? (Every nested
-   `while` in this manual is O(n) total, not O(n²) — but you must be able to say why.)
+7. **Cost.** What am I charging per step, and what is amortized? A nested `while` is
+   O(n) total only when each item enters and leaves the relevant structure at most once.
 
 ## Seeds and sentinels
 
-These exist for exactly one reason: to make *index 0*, *the empty prefix*, or *the
-first window* work. The signature failure is **right on the examples, wrong when the
-answer starts at the beginning or every value is negative.**
+A seed sets the initial algorithm state, often for the empty prefix or first window. A
+sentinel is a placeholder node that makes changes at the head easier. Both help with
+boundary cases, but for different reasons.
 
 | Pattern | Seed | Without it |
 |---|---|---|
 | Prefix, `n+1` convention | `prefix[0] = 0` | `prefix[b+1] - prefix[a]` is off by one for `a = 0` |
 | Exact subarray count | `counts[0] = 1` | subarrays starting at index 0 are never counted |
 | Longest balanced (0 → −1) | `first[0] = -1` | a balanced prefix from the start loses 1 from its length |
-| Fixed-window best | `best = sum(a[:k])` | all-negative input returns 0 |
-| Window shrink | `left = 0` | `right - left + 1` counts one element too many |
-| Reverse a list | `prev = None` | no terminal `None`; and `curr` is `None` at the end, so you must return `prev` |
-| Delete / swap at the head | `dummy = ListNode(0, head)` | the node you must return is no longer the original head |
+| Fixed-window best | initialize `best` from the first window | starting `best` at 0 gives the wrong answer when every value is negative |
+| Variable-size window | `left = 0` | the window has no defined starting position |
+| Reverse a list | `prev = None` | it marks the new list's end; when `curr` reaches `None`, return `prev` |
+| Delete the head (iterative surgery) | `dummy = ListNode(0, head)` | after deletion, return `dummy.next`, which may differ from the original head |
 | Merge two sorted arrays | `out = [0] * (n + m)` + write index | `append` puts values in discovery order, not answer order |
 
 ## Cost card
@@ -97,12 +85,12 @@ answer starts at the beginning or every value is negative.**
 | Linked list walk | O(n) | O(1) | one node per step |
 | Stack | O(n) | O(n) worst | each item pushed once, popped once |
 | Deque (queue) | O(1) per end op | O(window) | no shifting |
-| Monotonic | O(n) amortized | O(n) stack, O(k) window deque | each index pushed once, popped once |
+| Monotonic | O(n) amortized | O(n) stack, O(k) window deque | each index is pushed once and popped at most once |
 | Tree DFS | O(n) | O(h) recursion, O(n) worst | one visit per node |
 
 ## Ten-second submit check
 
-- [ ] Does the answer start at index 0 in my head? (seed table)
+- [ ] Would the algorithm count an answer that starts at index 0? (seed table)
 - [ ] Did I run the empty / one-element / all-negative case?
 - [ ] `right - left + 1`, not `right - left`.
 - [ ] Every variable I advance is advanced on **every** path (including after a `continue`).
@@ -120,33 +108,45 @@ answer starts at the beginning or every value is negative.**
 **Signal.** Sorted input and a pair; palindrome; in-place reversal; merging two sorted
 sequences; "consume both inputs" subsequence checks.
 
-**Invariant (converge).** Everything outside `[l, r]` is already decided. For a sorted
-pair-sum, `a[l]` is the smallest usable value and `a[r]` the largest — so a sum that is
-too big can only be fixed by moving `r`, and a sum that is too small only by moving `l`.
-That one sentence is the whole correctness argument.
+**Invariant (converge).** `left` and `right` are indexes (positions) in `nums`; they
+mark the first and last positions still being checked. Everything outside the inclusive
+range from `left` to `right` has already been ruled out. In a sorted list,
+`nums[left]` is the smallest remaining value and
+`nums[right]` is the largest. If their sum is too small, move `left` rightward; if
+their sum is too large, move `right` leftward.
 
 ```python
-l, r = 0, len(a) - 1
-while l < r:
-    s = a[l] + a[r]
-    if s == target:
-        return True
-    if s < target:
-        l += 1
-    else:
-        r -= 1
+def check_for_target(nums, target):
+    left = 0
+    right = len(nums) - 1
+
+    while left < right:
+        current_sum = nums[left] + nums[right]
+        if current_sum == target:
+            return True
+        if current_sum > target:
+            right -= 1
+        else:
+            left += 1
+
+    return False
 ```
 
-**Invariant (lockstep).** Everything before `i` in `s` is matched, in order, inside
-everything before `j` in `t` — and only `i` advances on a match.
+**Invariant (lockstep).** `subsequence_index` tracks the next character to find in
+`subsequence`; `text_index` scans through `text`. Advance `subsequence_index` when the
+characters match, and always advance `text_index` to keep searching.
 
 ```python
-i = j = 0
-while i < len(s) and j < len(t):
-    if s[i] == t[j]:
-        i += 1
-    j += 1
-return i == len(s)
+def is_subsequence(subsequence, text):
+    subsequence_index = 0
+    text_index = 0
+
+    while subsequence_index < len(subsequence) and text_index < len(text):
+        if subsequence[subsequence_index] == text[text_index]:
+            subsequence_index += 1
+        text_index += 1
+
+    return subsequence_index == len(subsequence)
 ```
 
 **Building an output array.** Pre-size `out = [0] * n` and keep a write index. Point it
@@ -155,46 +155,59 @@ the way the answer runs: forward for a merge (small → large), backward for sor
 discovery order" is the whole rule.
 
 **Your bites.** `i == len(s)` inside `range(len(s))` never fires (length is a count; the
-last index is `len(s) - 1`). Reversing a word built as a `right - left` slice using
-positions from the original string → `IndexError`. The final segment after the loop
-placed inside the loop → it runs per character. `<` where `<=` is needed (sorted squares
-leaves a hole that looks fine on lucky cases).
+last index is `len(s) - 1`). Reversing a word built from a slice using positions from the
+original string can cause `IndexError` because the slice has its own indexes. Putting the
+final segment of a merge inside the loop appends it repeatedly. Using `<` where `<=` is
+needed can leave an unwritten position in sorted squares.
 
-**Trace.** `[1,2,4,6,8,9,14,15]`, target 13: `1+15=16`→r; `1+14=15`→r; `1+9=10`→l;
-`2+9=11`→l; `4+9=13` ✓. Each step moved exactly one pointer, so the loop is linear.
+**Trace.** `nums = [1,2,4,6,8,9,14,15]`, `target = 13`. Start with `left = 0`
+and `right = 7`: `1+15=16`, so move `right` to 6; `1+14=15`, move it to 5;
+`1+9=10`, so move `left` to 1; `2+9=11`, move it to 2; `4+9=13` ✓. Each
+step moves one pointer, so the loop is linear.
 
 ## §2 · Sliding window
 
-**Signal.** Contiguous slice, a validity rule, and a *best* (longest / shortest / max) or
-a *count*. The rule must get monotonically worse as the window grows: sums of positives,
-products of positives, count of zeros/odds, distinct count. **Negatives break it** —
-removing an element can raise the sum, so the dead-left argument fails.
+**Signal.** The problem asks about a contiguous slice, and you can update its state
+predictably when you add on the right or remove from the left. Common examples are a sum
+of nonnegative numbers or a count of distinct characters. For a sum constraint, negative
+numbers break the usual grow/shrink reasoning: removing one can increase the sum.
 
-**Invariant.** After each `right` step and its shrinks, `[left, right]` is valid. `left`
-only ever moves forward, because once a window is invalid every window that still
-contains that `left` is also invalid — that start is dead for the rest of the scan.
+**Invariant.** In this longest-subarray example, after each `right` step and its shrinks,
+the inclusive window from `left` through `right` has sum at most `k`. `left` only moves
+forward: with nonnegative numbers, once a start makes the sum too large, extending that
+window cannot make it valid again.
 
 ```python
-left = 0
-ans = 0
-curr = 0                      # the constraint metric
-for right, x in enumerate(a):
-    curr += x                 # 1. add
-    while curr > limit:       # 2. shrink until valid
-        curr -= a[left]
-        left += 1
-    ans = max(ans, right - left + 1)   # 3. use the window
+def longest_subarray_with_sum_at_most_k(nums, k):
+    left = 0
+    current_sum = 0
+    best_length = 0
+
+    for right in range(len(nums)):
+        current_sum += nums[right]          # 1. add the new value
+        while current_sum > k:              # 2. shrink until valid
+            current_sum -= nums[left]
+            left += 1
+        best_length = max(best_length, right - left + 1)  # 3. use the window
+
+    return best_length
 ```
 
-- **Count** of valid subarrays: `ans += right - left + 1` — every start in
-  `[left, right]` gives one. Not `max`.
-- **Fixed size k**: adjacent windows differ by two elements, so `curr += a[i] - a[i-k]`.
-  Build the first window once; seed `best` from it (all-negative input).
+- **Count** of valid subarrays: add `right - left + 1` for each `right`; every start
+  between `left` and `right` gives one valid subarray ending there, when every suffix of
+  the current window also satisfies the constraint. Accumulate with `+=`, not `max`.
+- **Exactly `k` distinct values:** count ranges with at most `k` distinct values, then
+  subtract the count with at most `k-1`. In each counting pass, add
+  `right - left + 1` after shrinking; the code in §5 instead tracks the longest window.
+- **Fixed size `k`**: when the window moves right one position, add the new rightmost
+  number and subtract the number that just fell off the left. Build the first window once;
+  start the best sum from that first window (important when all values are negative).
 - **Max average, fixed k**: same `k` every time, so max sum ⇔ max average. Divide once
   at the end.
 
-**Why it's linear.** `right` advances n times; `left` advances at most n times *in
-total*, so the inner `while` is amortized O(1) per outer step.
+**Why it's linear.** `right` advances `n` times; `left` advances at most `n` times in
+total. So although one step can shrink several times, all shrinking across the loop is
+O(n), making the whole scan O(n).
 
 **Your bites.** Re-summing the window each step (O(n·k)). Forgetting the removal in the
 fixed-size version. `nums[i] == '0'` on `[1,0,1]` — compare to the type you actually
@@ -209,37 +222,52 @@ The leading `3` never comes back, because any extension of it only grows the sum
 **Signal.** Many range sums, "sum of a slice", a split point, or negatives that rule out
 a window. One build, then O(1) per range.
 
-**Invariant.** `prefix[j] - prefix[i-1]` removes everything before `i`, leaving exactly
-`i..j`. Two conventions — pick one and stay in it:
+**Invariant.** A prefix sum stores the sum up to a position, so subtracting two prefix
+sums removes the part before the range you want. The range endpoints below are inclusive.
+Two conventions are common; pick one and stay in it:
 
 | Convention | Shape | Sum of `a[i..j]` |
 |---|---|---|
 | **Through `i`** | `prefix[i] = sum(a[0..i])`, length `n` | `prefix[j] - prefix[i-1]`, special-case `i == 0` |
 | **Before `i`** (bookmarks) | `prefix[i] = sum(a[0..i-1])`, length `n+1` | `prefix[j+1] - prefix[i]`, no special case |
 
+The code below uses the **before `i`** convention.
+
 ```python
-# bookmarks: prefix[x] sits just before element x
-prefix = [0] * (n + 1)
-for i, x in enumerate(a):
-    prefix[i + 1] = prefix[i] + x
-# k-radius centre i covers i-k .. i+k  → 2k+1 elements
-if i - k >= 0 and i + k < n:
-    total = prefix[i + k + 1] - prefix[i - k]
-    ans.append(total // (2 * k + 1))
-else:
-    ans.append(-1)
+class Solution:
+    def getAverages(self, nums: list[int], k: int) -> list[int]:
+        n = len(nums)
+        averages = [-1] * n
+        if k == 0:
+            return nums[:]
+
+        # prefix[i] is the sum of nums before index i.
+        prefix = [0] * (n + 1)
+        for i in range(n):
+            prefix[i + 1] = prefix[i] + nums[i]
+
+        window_size = 2 * k + 1
+        for center in range(k, n - k):
+            left = center - k
+            right = center + k
+            total = prefix[right + 1] - prefix[left]
+            averages[center] = total // window_size
+
+        return averages
 ```
 
-**Space trick.** If you only ever need prefixes left-to-right, keep `left = 0`, add as
-you go, and precompute `total = sum(a)`; the right part is `total - left`. O(1) extra.
+**Space trick.** If you only need one split scan, keep a `left_sum` as you move across
+the list and compute `right_sum = total_sum - left_sum`, where `total_sum` is computed
+once. This avoids storing every prefix and uses O(1) extra space.
 
 **Your bites.** `2k` instead of `2k+1` (the window includes the centre). Appending into
 an already `[-1] * n` list. Dividing each element instead of the window sum. A
 `k < n`-style guard that crashes. Building the prefix and then re-summing the range
 anyway — the classic "did the work, didn't use it".
 
-**Trace.** `[5,2,1,6,3,8]` → `prefix = [0,5,7,8,14,17,25]`. `a[2..4] = 1+6+3 = 10`
-= `prefix[5] - prefix[2] = 17 - 7`. The `+1` is "count `j` in too", nothing else.
+**Trace.** `[5,2,1,6,3,8]` → `prefix = [0,5,7,8,14,17,25]`. The inclusive range
+from index 2 to index 4 is `1+6+3 = 10`; `prefix[5] - prefix[2] = 17 - 7 = 10`.
+The `+1` includes the value at the right endpoint.
 
 ## §4 · Hashing
 
@@ -254,14 +282,20 @@ the one being asked.
 ```python
 from collections import defaultdict
 
-seen = set()                # existence only — the cheap fit
-counts = defaultdict(int)   # missing key starts at 0
-counts[x] += 1              # frequency
-x in counts                 # membership
+numbers = [2, 2, 5]
+seen = set()                 # use when only existence matters
+counts = defaultdict(int)    # a missing count starts at 0
+
+for number in numbers:
+    seen.add(number)
+    counts[number] += 1
+
+# seen is {2, 5}; counts is {2: 2, 5: 1}
 ```
 
-Never start from a bare `{}`: `d[k] += 1` raises `KeyError`, and a `defaultdict(int)`
-lookup *writes* the key.
+If you use `counts[key] += 1`, a plain `{}` raises `KeyError` for a new key. Use
+`defaultdict(int)` or initialize the key explicitly. A missing lookup in
+`defaultdict(int)` also creates the key with value 0.
 
 **Group-identifier patterns.**
 
@@ -283,60 +317,93 @@ shadows the container name (`for count in …` over `count`); a list used as a k
 **Signal.** "Exactly k" subarrays, equal numbers of two things, at most k distinct, or
 "appears in every list".
 
-**Invariant (exact).** A subarray sum is the difference of two prefixes. With the right
-end fixed at `curr`, each earlier prefix equal to `curr - k` is one valid left end. So
-the map stores **prefix values → how many times they occurred**, and the answer is
-`counts[curr - k]`.
+**Invariant (exact sum).** After reading each number, `current_sum` is the prefix sum
+through that number. Any earlier prefix equal to `current_sum - k` marks a subarray ending
+here whose sum is `k`. Store **prefix sum → number of times it has appeared**; the count
+for `current_sum - k` is how many new subarrays end here.
 
 ```python
-counts = defaultdict(int)
-counts[0] = 1                  # the empty prefix: makes index-0 subarrays count
-curr = ans = 0
-for x in nums:
-    curr += x                  # or += x % 2 for "exactly k odds"
-    ans += counts[curr - k]
-    counts[curr] += 1
+from collections import defaultdict
+
+class Solution:
+    def subarraySum(self, nums: list[int], k: int) -> int:
+        counts = defaultdict(int)
+        counts[0] = 1  # empty prefix: counts subarrays starting at index 0
+        current_sum = 0
+        answer = 0
+
+        for number in nums:
+            current_sum += number
+            answer += counts[current_sum - k]
+            counts[current_sum] += 1
+
+        return answer
 ```
 
-**Invariant (longest, equal 0s and 1s).** Map 0 → −1 and 1 → +1. Equal counts means the
-running balance repeats, so the same balance twice bounds a zero-sum stretch. It is a
-*length*, so store the **earliest** index and never overwrite it.
+**Invariant (longest, equal 0s and 1s).** For a binary array, treat `0` as −1 and `1`
+as +1. Equal counts make the running balance repeat; the two equal-balance positions
+bound a subarray with the same number of 0s and 1s. Since we want the longest length,
+keep the **earliest** index for each balance.
 
 ```python
-first = defaultdict(int)
-first[0] = -1                  # empty prefix sits before index 0
-balance = ans = 0
-for i, x in enumerate(nums):
-    balance += 1 if x == 1 else -1
-    if balance in first:
-        ans = max(ans, i - first[balance])
-    else:
-        first[balance] = i
+from collections import defaultdict
+
+class Solution:
+    def findMaxLength(self, nums: list[int]) -> int:
+        first_index = defaultdict(int)
+        first_index[0] = -1  # empty prefix sits before index 0
+        balance = 0
+        best_length = 0
+
+        for index in range(len(nums)):
+            if nums[index] == 1:
+                balance += 1
+            else:
+                balance -= 1
+
+            if balance in first_index:
+                best_length = max(best_length, index - first_index[balance])
+            else:
+                first_index[balance] = index
+
+        return best_length
 ```
 
-**At most k distinct** — window, and delete keys at count 0, or `len(counts)` lies:
+**At most k distinct** — window. Delete a key when its count reaches 0 so the map
+contains only values still present in the current window; then `len(counts)` is the
+number of distinct values:
 
 ```python
-counts = defaultdict(int)
-left = ans = 0
-for right, c in enumerate(s):
-    counts[c] += 1
-    while len(counts) > k:
-        counts[s[left]] -= 1
-        if counts[s[left]] == 0:
-            del counts[s[left]]
-        left += 1
-    ans = max(ans, right - left + 1)
+from collections import defaultdict
+
+def find_longest_substring(text, k):
+    counts = defaultdict(int)
+    left = 0
+    best_length = 0
+
+    for right in range(len(text)):
+        counts[text[right]] += 1
+        while len(counts) > k:
+            counts[text[left]] -= 1
+            if counts[text[left]] == 0:
+                del counts[text[left]]
+            left += 1
+
+        best_length = max(best_length, right - left + 1)
+
+    return best_length
 ```
 
-**Your bites.** Missing `counts[0] = 1` (index-0 subarrays vanish). Never seeding
-`first[0] = -1`. Only accumulating `curr` but never looking the map up, or never
-updating the map. Storing `curr - k` instead of `curr`. `first[b] is not None` on a
-`defaultdict(int)` — a missing key returns and *stores* 0; use `b in first`. Overwriting
-a seen balance, which shortens the answer. Counting every appearance when the map was
-supposed to count only losses.
+**Your bites.** Missing `counts[0] = 1` means subarrays starting at index 0 are missed.
+For the balanced-array problem, missing `first_index[0] = -1` loses a balanced prefix.
+Update the running sum, look up the needed earlier prefix, then record the current prefix
+in that order. Record `current_sum`, not `current_sum - k`. With `defaultdict(int)`, a
+missing lookup creates a key with value 0; use `balance in first_index` when checking
+whether a balance has been seen. Do not overwrite its earliest index. A frequency map
+must answer the question you need (for example, losses only—not every match appearance).
 
-**Trace.** `[1,2,1,2,1]`, k = 3 → `curr` runs 1, 3, 4, 6, 7; `curr−k` = −2, 0, 1, 3, 4;
+**Trace.** `[1,2,1,2,1]`, k = 3 → `current_sum` runs 1, 3, 4, 6, 7;
+`current_sum−k` = −2, 0, 1, 3, 4;
 hits on 0, 1, 3, 4 → **4** subarrays. The first hit exists only because of the seed.
 
 ## §6 · Linked lists: reversal and local surgery
@@ -348,65 +415,95 @@ rewiring `next`, never shifting values.
 **new** chain (already reversed); `curr` is the front of the **old** chain. Each pass
 moves one node from old to new.
 
+The problem provides `ListNode`. In the type annotation, `ListNode | None` means the
+argument or return value may be a node or `None`.
+
 ```python
-prev, curr = None, head
-while curr:
-    next_node = curr.next   # 1. because line 2 destroys it
-    curr.next = prev        # 2. the only line that changes the list
-    prev = curr             # 3. must follow: otherwise curr.next = curr (self-loop)
-    curr = next_node        # 4. must be last: only line that needs old curr
-return prev                 # curr is None; prev is the whole new chain
+from __future__ import annotations
+
+class Solution:
+    def reverseList(self, head: ListNode | None) -> ListNode | None:
+        prev = None
+        curr = head
+        while curr:
+            next_node = curr.next
+            curr.next = prev
+            prev = curr
+            curr = next_node
+        return prev
 ```
 
-The order is forced by data flow, not style. `while curr:` is the **reversal** guard — a
-one-node list still qualifies.
+For each node, save its old `next` before changing the link; point it back to `prev`;
+then move `prev` and `curr` forward. `while curr:` is the **reversal** guard — a
+one-node list still qualifies. When `curr` reaches `None`, `prev` is the new head.
 
-**Invariant (pair swap, sentinel shape).** `prev` is the last node of the finished part,
-`A`/`B` are the pair, `C` is the first untouched node. One shape, every iteration
-identical, no first-pair special case:
+**Invariant (pair swap, recursive version).** The base case returns a list with fewer than
+two nodes unchanged. Otherwise, first swap the list after the current pair. The old second
+node becomes the new front; link it to the old first node, then link that first node to the
+swapped remainder. This is the same version as the worked course example:
 
 ```python
-dummy = ListNode(0, head)
-prev = dummy
-while prev.next and prev.next.next:
-    first, second = prev.next, prev.next.next
-    first.next = second.next    # A -> C
-    second.next = first         # B -> A
-    prev.next = second          # finished part -> B
-    prev = first                # A is now the tail of the finished part
-return dummy.next
+from __future__ import annotations
+
+class Solution:
+    def swapPairs(self, head: ListNode | None) -> ListNode | None:
+        if head is None or head.next is None:
+            return head
+
+        remaining_swapped = self.swapPairs(head.next.next)
+        new_first = head.next
+        new_first.next = head
+        head.next = remaining_swapped
+        return new_first
 ```
 
 **Your bites.** Flipping before saving the rest (unreachable suffix). Declaring
 `prev`/`curr` and leaving the body empty. Mixing `head` into the reverse body
-(`next_node = head.next`), so the walker never leaves the first node. Writing the
-*pair-swap* guard into a plain reversal, so the loop never runs. Leaving `A.next -> B`
-alongside `B.next -> A` → two-node cycle, `C` unreachable. Advancing after a delete, so a
-run of 3+ duplicates leaves one behind. Forgetting to `return`. Confusing a **saved front
-reference** (`saved = head`, dedupe) with a **sentinel** (`dummy = ListNode(0, head)`,
-delete-the-head cases). `left`/`right` in "reverse between positions" are **positions**,
-so the walker must move on every step, including the prefix.
+(`next_node = head.next`), so the walker never leaves the first node. Using the
+pair-swap guard (`head and head.next`) for plain reversal means the final node is never
+processed. In pair swapping, forgetting to connect the first node to the recursively
+swapped remainder loses the rest of the list. Advancing after a delete can leave one
+duplicate behind. Always return the new head. A saved original head and a sentinel node
+are different tools: a saved head remembers the original list; a sentinel gives an
+operation a node before the head. In "reverse between positions", `left` and `right` are
+positions, so the walker must move on every step, including before `left`.
 
-**Trace.** `1→2→3→4`: `1→None`; `2→1`; `3→2→1`; `4→3→2→1`, `curr` None, return `prev`.
+**Reverse trace.** Start with `prev = None`, `curr = 1→2→3`. Save `2`, point `1` to
+`None`, then advance. Next save `3`, point `2` to `1`; finally point `3` to `2`.
+`curr` is now `None`, and `prev` points to `3→2→1`.
+
+**Pair-swap trace.** For `1→2→3→4`, the recursive call first turns `3→4` into `4→3`.
+Then link `2→1→4→3` and return `2` as the new head.
 
 ## §7 · Fast and slow pointers
 
 **Signal.** Unknown length + middle / cycle / kth-from-end, in O(1) space.
 
-**Invariant.** After each step, `fast` has covered twice what `slow` has — so when
-`fast` reaches the end, `slow` is at the middle; if the list loops, `fast` closes the gap
-one node per step and they meet.
+**Invariant.** In each loop iteration, `slow` moves one node and `fast` moves two. On a
+finite list, when `fast` reaches the end, `slow` is at the middle. In a cycle, `fast`
+gains one node on `slow` per iteration until they meet.
 
 ```python
-slow = fast = head
-while fast and fast.next:      # guard belongs to the two-step move
-    slow = slow.next
-    fast = fast.next.next
+from __future__ import annotations
+
+class Solution:
+    def middleNode(self, head: ListNode | None) -> ListNode | None:
+        slow = head
+        fast = head
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+        return slow
 ```
 
-**Bites.** `fast.next.next` without `fast and fast.next`. Reading `slow == fast` as
-"middle found" on a non-cyclic list — only a cycle produces a meeting. For kth-from-end,
-give `fast` the k-node head start first, then move both together.
+For `[1,2,3,4]`, both start at `1`; after one iteration `slow` is at `2` and `fast` at
+`3`; after the next, `slow` is at `3` and `fast` is `None`. This version returns the
+second middle for an even-length list.
+
+**Bites.** Check both `fast` and `fast.next` before reading `fast.next.next`. A meeting
+means a cycle only when cycle detection is the task; on an ordinary list the pointers
+don't meet at the middle. For kth-from-end, first move `fast` ahead by `k` nodes, then
+move both pointers together.
 
 ## §8 · Stack
 
@@ -426,27 +523,44 @@ That second sentence does two jobs at once: a new character can only pair with t
 checked — so **one `if`, no `while`**. A `while` answers a different question ("is there
 any cancelable pair anywhere?") and hides bugs.
 
+For this problem, assume the input contains only `()[]{}`.
+
 ```python
-# brackets
-matching = {"(": ")", "[": "]", "{": "}"}
-stack = []
-for c in s:
-    if c in matching:
-        stack.append(c)
-    elif not stack or matching[stack.pop()] != c:
-        return False
-return not stack            # leftovers like "(){" are invalid
+class Solution:
+    def isValid(self, s: str) -> bool:
+        matching = {"(": ")", "[": "]", "{": "}"}
+        stack = []
+
+        for character in s:
+            if character in matching:
+                stack.append(character)
+            else:
+                if not stack:
+                    return False
+
+                previous_opening = stack.pop()
+                if matching[previous_opening] != character:
+                    return False
+
+        return not stack
 ```
 
 ```python
-# adjacent cancellation (also 1544, with a case test)
-stack = []
-for c in s:
-    if stack and stack[-1] == c.swapcase():
-        stack.pop()
-    else:
-        stack.append(c)
-return "".join(stack)
+class Solution:
+    def makeGood(self, s: str) -> str:
+        stack = []
+
+        for character in s:
+            if (
+                stack
+                and stack[-1] != character
+                and stack[-1].lower() == character.lower()
+            ):
+                stack.pop()
+            else:
+                stack.append(character)
+
+        return "".join(stack)
 ```
 
 **Bites.** Popping on empty (lone closer, leading `#`, more `#` than letters). Forgetting
@@ -467,42 +581,45 @@ from the front, and only when they can never be needed again.
 ```python
 from collections import deque
 
-q = deque()
-q.append(x)      # back    — enqueue
-q.popleft()      # front   — dequeue, O(1)
-q[0]             # peek
-if q:            # emptiness guard before either end
-    ...
+queue = deque([1, 2, 3])
+queue.append(4)              # add at the back
+first_in_line = queue[0]     # inspect the front
+removed = queue.popleft()    # remove from the front in O(1)
 ```
 
 ```python
+from collections import deque
+
 class RecentCounter:
     def __init__(self):
-        self.q = deque()
+        self.queue = deque()
 
     def ping(self, t: int) -> int:
-        self.q.append(t)
-        while self.q[0] < t - 3000:   # the boundary value is still inside
-            self.q.popleft()
-        return len(self.q)
+        while self.queue and self.queue[0] < t - 3000:
+            self.queue.popleft()
+
+        self.queue.append(t)
+        return len(self.queue)
 ```
 
 **Moving average**: keep `total` and the window on `self`; append once, evict if over
-size, then divide by *what is actually held* (`len(self.q)`), not by the requested size.
+size, then divide by *what is actually held* (`len(self.queue)`), not by the requested size.
 
 ```python
+from collections import deque
+
 class MovingAverage:
     def __init__(self, size: int):
-        self.q = deque()
+        self.queue = deque()
         self.size = size
         self.total = 0
 
     def next(self, val: int) -> float:
-        self.q.append(val)
+        self.queue.append(val)
         self.total += val
-        if len(self.q) > self.size:
-            self.total -= self.q.popleft()
-        return self.total / len(self.q)
+        if len(self.queue) > self.size:
+            self.total -= self.queue.popleft()
+        return self.total / len(self.queue)
 ```
 
 **Bites.** `list.pop(0)` — correct but O(n), so the whole loop goes quadratic. Expiring
@@ -522,7 +639,8 @@ forever — the older one can never be an answer again.
 Say four things after each iteration: what each item represents, what order is
 maintained, why only the top/front matters, and why a discarded item is truly dead.
 
-**Direction is a decision, not a style.**
+In the table, `num` is the current value being processed. The pop condition determines
+which values remain on the stack:
 
 | Pop while | Kept order | Equal elements |
 |---|---|---|
@@ -531,59 +649,87 @@ maintained, why only the top/front matters, and why a discarded item is truly de
 | `stack[-1] > num` | non-decreasing | survive |
 | `stack[-1] >= num` | strictly increasing | discarded |
 
-**Same invariant, three different jobs — the answer moves.**
+**Same data structure, three different jobs — notice where each answer comes from.**
+
+Daily Temperatures keeps indices of days still waiting for a warmer day. Today's
+temperature pops and answers every earlier day it is warmer than:
 
 ```python
 # next greater (Daily Temperatures): the current item ANSWERS the ones it pops
-def dailyTemperatures(self, temps: list[int]) -> list[int]:
-    ans = [0] * len(temps)
-    stack = []                      # indices, non-increasing by temperature
-    for i, t in enumerate(temps):
-        while stack and temps[stack[-1]] < t:
-            j = stack.pop()
-            ans[j] = i - j
-        stack.append(i)
-    return ans
+class Solution:
+    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:
+        stack = []
+        answer = [0] * len(temperatures)
+
+        for current_day in range(len(temperatures)):
+            while (
+                stack
+                and temperatures[stack[-1]] < temperatures[current_day]
+            ):
+                previous_day = stack.pop()
+                answer[previous_day] = current_day - previous_day
+            stack.append(current_day)
+
+        return answer
 ```
 
 ```python
-# previous greater: pop the ones that can't answer, then READ the top
-def previousGreater(nums: list[int]) -> list[int]:
-    ans = [-1] * len(nums)
-    stack = []
-    for i, x in enumerate(nums):
-        while stack and nums[stack[-1]] <= x:
-            stack.pop()
-        ans[i] = stack[-1] if stack else -1
-        stack.append(i)
-    return ans
+# Previous Warmer Days keeps possible answers; after popping, the top is the
+# nearest earlier day that was strictly warmer.
+class Solution:
+    def previousWarmerDays(self, temperatures: list[int]) -> list[int]:
+        stack = []
+        answer = [0] * len(temperatures)
+
+        for current_day in range(len(temperatures)):
+            while (
+                stack
+                and temperatures[stack[-1]] <= temperatures[current_day]
+            ):
+                stack.pop()
+            if stack:
+                answer[current_day] = current_day - stack[-1]
+            stack.append(current_day)
+
+        return answer
 ```
 
 ```python
-# sliding-window max: expire front, evict dominated back, push, read front
-def maxSlidingWindow(nums: list[int], k: int) -> list[int]:
-    dq, ans = deque(), []
-    for i, x in enumerate(nums):
-        while dq and dq[0] <= i - k:      # 1. expired
-            dq.popleft()
-        while dq and nums[dq[-1]] <= x:   # 2. dominated
-            dq.pop()
-        dq.append(i)                      # 3. push
-        if i >= k - 1:
-            ans.append(nums[dq[0]])       # 4. answer off the front
-    return ans
+# The deque stores indices. Remove dominated values, add the current index,
+# expire the old front, then read the maximum from the front.
+from collections import deque
+
+class Solution:
+    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:
+        answer = []
+        queue = deque()
+
+        for index in range(len(nums)):
+            # The current value dominates smaller values at the back.
+            while queue and nums[index] > nums[queue[-1]]:
+                queue.pop()
+
+            queue.append(index)
+
+            # The front index has just fallen outside the current window.
+            if queue[0] + k == index:
+                queue.popleft()
+
+            if index >= k - 1:
+                answer.append(nums[queue[0]])
+
+        return answer
 ```
 
 **Why O(n).** Each index is pushed once and popped at most once. The nested `while` is
 amortized, not quadratic — that is the sentence to say out loud, not "you only go through
 n elements".
 
-**Bites.** Inverting the direction (a *decreasing* stack when hunting the next *greater*
-element — nothing ever pops). Reading the front before expiring (stale max). One deque
-for both max and min (`|max − min| ≤ limit` needs two). A stack for a moving window —
-a window loses from the left, so it needs two working ends. Storing values when the
-answer is a distance (store indices). Recalling the article's lines without the invariant
-means the variant that moves *where the answer comes from* won't transfer.
+**Bites.** For next-greater-to-the-right, pop while the current value is greater than the
+top; popping while the top is greater removes the wrong candidates. In a sliding maximum,
+remove expired indices before reading the front, or the maximum may be outside the window.
+A max-and-min window needs two deques, one for each end of the range. Store indices when
+the answer is a distance.
 
 **Trace.** `[40,35,32,37,50]` → answers `[4,2,1,1,0]`: at 37, both 32 and 35 pop in one
 step. That double resolve is exactly why it beats brute force.
@@ -593,48 +739,104 @@ step. That double resolve is exactly why it beats brute force.
 **Signal.** A `TreeNode` root; "root to leaf"; "answer at this node = combine the
 children's answers"; subtree properties.
 
-**Invariant.** A subtree **is** a tree, so the function must be correct for a subtree —
-which is why it can call itself. Base case first (`None` → neutral value), then
-`combine(node, left_answer, right_answer)`.
+**Invariant.** A subtree **is** a tree, so the method must work when called on any
+subtree. Check the empty-node base case, then call the same method on the children.
+Preorder, inorder, and postorder only change when the current node's value is used.
+
+The examples below use the same `Solution` methods as the course files. The problem
+provides the `TreeNode` definition.
+
+**Maximum depth:** get both child depths, then add one for the current node.
 
 ```python
-def dfs(node, state):
-    if not node:
-        return BASE
-    left = dfs(node.left, next_state)
-    right = dfs(node.right, next_state)
-    return combine(node, left, right)
+class Solution:
+    def maxDepth(self, root):
+        if not root:
+            return 0
+
+        left_depth = self.maxDepth(root.left)
+        right_depth = self.maxDepth(root.right)
+        return max(left_depth, right_depth) + 1
 ```
 
-Pre/in/post order only change **when** you use `node.val` relative to the two calls.
-
-The five shapes worth memorizing:
+**Path Sum:** only a leaf can complete a root-to-leaf path.
 
 ```python
-# depth
-return 0 if not root else 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))
+class Solution:
+    def hasPathSum(self, root, targetSum):
+        def find_path_sum(node, sum_before_node):
+            if not node:
+                return False
 
-# path sum — only a LEAF completes a path
-if not root: return False
-if not root.left and not root.right: return root.val == target
-rest = target - root.val
-return self.hasPathSum(root.left, rest) or self.hasPathSum(root.right, rest)
+            if not node.left and not node.right:
+                return sum_before_node + node.val == targetSum
 
-# minimum depth — the one-child trap: a missing side is not a depth of 0
-if not root: return 0
-if not root.left:  return 1 + self.minDepth(root.right)
-if not root.right: return 1 + self.minDepth(root.left)
-return 1 + min(self.minDepth(root.left), self.minDepth(root.right))
+            sum_through_node = sum_before_node + node.val
+            left_has_path = find_path_sum(node.left, sum_through_node)
+            right_has_path = find_path_sum(node.right, sum_through_node)
+            return left_has_path or right_has_path
 
-# same tree
-if not p or not q: return p is q
-return p.val == q.val and self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)
+        return find_path_sum(root, 0)
+```
 
-# LCA — a returned node means "found in this subtree", not "this side is the answer"
-if root in (None, p, q): return root
-left  = self.lowestCommonAncestor(root.left, p, q)
-right = self.lowestCommonAncestor(root.right, p, q)
-return root if left and right else (left or right)
+**Minimum depth:** if a node has only one child, follow that child; the missing side
+does not form a path to a leaf.
+
+```python
+class Solution:
+    def minDepth(self, root):
+        if not root:
+            return 0
+
+        if not root.left and not root.right:
+            return 1
+
+        if not root.left:
+            return self.minDepth(root.right) + 1
+        if not root.right:
+            return self.minDepth(root.left) + 1
+
+        left_depth = self.minDepth(root.left)
+        right_depth = self.minDepth(root.right)
+        return min(left_depth, right_depth) + 1
+```
+
+**Same Tree:** both nodes must be empty together, have equal values, and have matching
+left and right subtrees.
+
+```python
+class Solution:
+    def isSameTree(self, p, q):
+        if p is None and q is None:
+            return True
+        if p is None or q is None:
+            return False
+        if p.val != q.val:
+            return False
+
+        left_subtrees_match = self.isSameTree(p.left, q.left)
+        right_subtrees_match = self.isSameTree(p.right, q.right)
+        return left_subtrees_match and right_subtrees_match
+```
+
+**Lowest Common Ancestor:** return a found node upward; if both sides return a node, the
+current root is their lowest common ancestor.
+
+```python
+class Solution:
+    def lowestCommonAncestor(self, root, p, q):
+        if root is None:
+            return None
+        if root is p or root is q:
+            return root
+
+        left_result = self.lowestCommonAncestor(root.left, p, q)
+        right_result = self.lowestCommonAncestor(root.right, p, q)
+        if left_result and right_result:
+            return root
+        if left_result:
+            return left_result
+        return right_result
 ```
 
 **Bites.** Reading `.val` before the `None` check. A "leaf" test that only checks one
@@ -645,10 +847,7 @@ the wrong argument (root vs node) — the crash that killed the Min Depth attemp
 
 ---
 
-# Part 2 · The bug taxonomy
-
-Your 27 cold runs reduce to eight bugs. They repeat, so they're cheap to kill — but only
-if you check for them *by name*.
+# Part 2 · Common bug patterns
 
 | # | Bug | Looks like | 5-second fix |
 |---|---|---|---|
@@ -659,60 +858,51 @@ if you check for them *by name*.
 | 5 | **Wrong container type** | `{}` where `defaultdict` is needed; set where counts are needed; list as a queue | "values or just existence?" |
 | 6 | **Type mismatch** | `nums[i] == '0'` on ints; character vs boolean; `!` for `not` | print the type once |
 | 7 | **Wrong index domain** | indexing a set; indexing `matches` by position; word-sized list with string positions | ask "is this a position or a value?" |
-| 8 | **A path that skips the state update** | append inside `if`, walker advanced only inside a range → infinite loop | trace the branch that *doesn't* fire |
+| 8 | **A path that skips the state update** | append or pointer advance happens only on one branch; the loop may stall or skip items | trace the branch that *doesn't* fire |
 
-And two process bugs that outrank all eight:
+Two process mistakes make these harder to catch:
 
-- **No trace.** Every Valid Palindrome bug would have died on a two-character example.
-  Freeze the code and walk one tiny input + one edge input before saying "done".
-- **Invariant missing.** Passing while unable to say *why* is a No Hire signal
-  (Make The String Great, Daily Temperatures). The invariant is the answer to
-  "why does this work?", and it's the one thing interviewers keep probing.
-
----
-
-# Part 3 · The 90-second protocol
-
-From your own feedback file, the order that keeps you out of trouble:
-
-1. **Restate** the ask in one sentence; name the pattern and *why* ("LIFO — the most
-   recent opener must close first").
-2. **Invariant**, out loud, before code: "after each step, the stack is the reduced
-   prefix".
-3. **Plan** the loop in three lines: add, shrink, update.
-4. **Code in one pass**, hands off the keyboard while narrating; re-read each line you
-   change (small edits mid-narration are where your regressions came from).
-5. **Trace** one tiny input and one edge input. Say the state after each step.
-6. **Cost**, then a **naming pass** (`false` not `False`; `s` vs `string`).
-
-Two habits worth more than any extra problem: *ride out the dip* (you declared defeat on
-Valid Parentheses while you were almost right), and when stuck say **what you know**
-rather than "I don't know" — the reasoning is the signal being graded.
+- **No trace.** Walk through one tiny input and one edge case before deciding the code
+  works; this often exposes boundary and update-order mistakes.
+- **Invariant missing.** Passing examples without being able to explain why the updates
+  are safe makes it harder to recognize or adapt the pattern in a new problem.
 
 ---
 
-# Part 4 · The ladder to pro
+# Part 3 · Apply a pattern to a new problem
 
-Covered so far: arrays/strings, hashing, linked lists, stacks, queues, monotonic, tree
-DFS. The patterns you're missing are also the ones that show up most in interviews, so
-take them in this order — one at a time, notes → examples → practice → cold check.
+1. Restate what the problem asks for, including whether it is about a contiguous range,
+   individual values, or nodes.
+2. Name a likely pattern and the clue that points to it. Do not choose from a keyword
+   alone; check that the pattern's requirements fit the input.
+3. State the invariant: what is true about the data after each step?
+4. Name each variable's role and identify the starting state, loop guard, and return value.
+5. Trace a small example and an edge case. Explain why each update keeps the invariant true.
+6. State the time and space costs, including why any repeated `while` loop is amortized.
+
+---
+
+# Part 4 · Patterns to learn next
+
+After the patterns in this manual feel familiar, add new patterns one at a time. This is
+a suggested order, not a checklist to memorize all at once.
 
 | # | Topic | The signal that sends you there | Why now |
 |---|---|---|---|
-| 1 | **Tree BFS / level order** | "level by level", "right side view", "minimum depth" | same trees, queue instead of recursion; closes the tree chapter |
-| 2 | **Graphs: DFS/BFS + adjacency** | grid, "number of islands", "connected", "shortest path in steps" | the biggest gap; grids are just trees with cycles |
-| 3 | **Binary search** | sorted + "find", "minimum capacity that works", "kth smallest" | turns O(n) scans into O(log n); "search on the answer" is a top-5 interview pattern |
-| 4 | **Heaps / top-k** | "k largest", "k closest", merge k lists, running median | the monotonic deque's sibling; you already know "keep only candidates" |
-| 5 | **Intervals** | "merge", "overlap", "meeting rooms" | sort + one sweep; cheap to learn, high hit rate |
+| 1 | **Tree BFS / level order** | "level by level", "right side view", shortest path by levels | uses a queue to process one depth at a time |
+| 2 | **Graphs: DFS/BFS + adjacency** | grid, "number of islands", "connected", shortest path in steps | model the input as nodes and edges; track visited nodes |
+| 3 | **Binary search** | sorted + "find", "minimum capacity that works", "kth smallest" | sorted search takes O(log n); answer-space search needs a monotone yes/no check |
+| 4 | **Heaps / top-k** | "k largest", "k closest", merge k lists, running median | efficiently keeps the smallest or largest candidates |
+| 5 | **Intervals** | "merge", "overlap", "meeting rooms" | sort by an endpoint, then scan and merge overlaps |
 | 6 | **Backtracking** | "all combinations / permutations / subsets", "generate" | subsets and permutations, with pruning |
 | 7 | **DP 1-D** | "number of ways", "min cost", overlapping subproblems | the hard wall — start with climbing stairs / house robber / coin change |
 | 8 | **DP 2-D / grid** | two strings, edit distance, grid paths | builds directly on 1-D |
-| 9 | **Tries** | "prefix", autocomplete, word search | niche but distinctive |
-| 10 | **Greedy + bit tricks** | "maximum profit", xor/single-number | garnish, not a foundation |
+| 9 | **Tries** | "prefix", autocomplete, word search | stores shared prefixes to support prefix queries |
+| 10 | **Greedy + bit tricks** | local choice is provably safe; XOR / single-number | learn from the problem's proof and bit properties |
 
-**The standard to hit per pattern:** solve a medium cold in ≤ 20 minutes, state the
-invariant in one sentence, and name the complexity without hedging. That — not problem
-count — is what "pro" measures.
+**A useful standard per pattern:** recognize a problem where it fits, explain the
+invariant, trace a representative example, and implement the basic version. Speed comes
+after those steps are reliable.
 
 **Weekly shape that works with your log:** 3 new problems in the current pattern
 (*notes open before the stub, shut after*) → 2 cold revisits from `MISTAKES.md` → 1
@@ -727,22 +917,23 @@ nothing.
 
 | Pattern | The sentence |
 |---|---|
-| Sliding window | after each step, `[left, right]` is valid; a dead left end stays dead |
-| Prefix sum | `prefix[j] - prefix[i-1]` removes everything before `i` |
-| Exact subarray count | each earlier prefix equal to `curr - k` is one valid left end |
-| Longest balanced | equal counts → the balance repeats; keep the earliest index |
-| Reverse a list | `prev` is the new chain's front, `curr` the old chain's front |
+| Sliding window | for the longest-valid-window example, `[left, right]` is valid after shrinking |
+| Prefix sum | `prefix[right+1] - prefix[left]` gives the inclusive range sum |
+| Exact subarray count | each earlier prefix equal to `current_sum - k` starts a matching subarray |
+| Longest balanced | equal counts → the balance repeats; keep its earliest index |
+| Reverse a list | `prev` starts the reversed chain; `curr` starts the part not yet reversed |
 | Stack (cancel) | the stack is the fully reduced form of the prefix |
 | Queue (expiring) | the deque holds exactly the live set |
 | Monotonic | the container stays sorted; a dominated item is dead forever |
-| Tree DFS | a subtree is a tree, so the answer combines the children's answers |
+| Tree DFS | solve each subtree; pass state down or combine child answers, as the problem requires |
 
-**B · Rewrite from memory, then run the trace.**
+**B · Rebuild the idea, then run the trace.** Do not memorize code line-for-line. Start by
+naming the pattern and invariant; then explain what each update does before writing code.
 
 1. Reverse a linked list (four lines, in order, plus the return).
-2. Swap nodes in pairs (sentinel shape).
+2. Swap nodes in pairs (recursive version).
 3. Daily Temperatures (indices, non-increasing).
-4. Sliding-window maximum (expire → evict → push → read).
+4. Sliding-window maximum (evict dominated indices → push → expire front → read).
 5. Subarray Sum Equals K (seed, add, update).
 6. Longest balanced binary subarray (0 → −1, seed, earliest index).
 7. Minimum depth of a binary tree (the one-child trap).

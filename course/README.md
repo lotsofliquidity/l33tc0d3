@@ -51,8 +51,8 @@ trees-and-graphs/
 Across all chapters:
 
 - [`REFERENCE.md`](REFERENCE.md) — the consolidated field manual: pattern picker,
-  one page per pattern, seed table, bug taxonomy, and the ladder for what's next.
-  Read Part 0 before any session.
+  core invariants, worked examples, common bugs, and a suggested path to new patterns.
+  Read Part 0, then the page for the pattern you're practising.
 
 Per chapter:
 
